@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="pomoc_background">#0F1214</color>
+    <color name="pomoc_accent">#CDEF32</color>
+    <color name="pomoc_text">#FFFFFF</color>
+    <color name="pomoc_text_secondary">#A9B0B5</color>
+
+    <string name="pomoc_title" translatable="false">Pomoc Rolas</string>
+    <string name="pomoc_id_label" translatable="false">Twój numer ID</string>
+    <string name="pomoc_button_start" translatable="false">Udostępnij ekran</string>
+    <string name="pomoc_button_stop" translatable="false">Zakończ pomoc</string>
+    <string name="pomoc_status_preparing" translatable="false">Przygotowuję bezpieczne połączenie…</string>
+    <string name="pomoc_status_idle" translatable="false">Naciśnij „Udostępnij ekran”, a potem podaj numer ID serwisantowi Rolas Electronics.</string>
+    <string name="pomoc_status_permissions" translatable="false">Zaakceptuj prośby systemu: dostęp do sterowania (ułatwienia dostępu) i nagrywanie ekranu.</string>
+    <string name="pomoc_status_connecting" translatable="false">Łączę z serwerem pomocy…</string>
+    <string name="pomoc_status_ready" translatable="false">Gotowe. Podaj numer ID serwisantowi.\nPołączenie jest szyfrowane.</string>
+    <string name="pomoc_status_retrying" translatable="false">Brak połączenia z serwerem pomocy. Ponawiam…</string>
+    <string name="pomoc_status_start_failed" translatable="false">Nie udało się uruchomić udostępniania. Spróbuj ponownie.</string>
+    <string name="pomoc_status_stopping" translatable="false">Kończę sesję…</string>
+    <string name="pomoc_status_stopped" translatable="false">Sesja zakończona. Serwisant nie ma już dostępu do telefonu.</string>
+    <string name="pomoc_status_not_configured" translatable="false">Ta wersja aplikacji nie ma konfiguracji serwera. Pobierz oficjalną wersję od Rolas Electronics.</string>
+    <string name="pomoc_footer" translatable="false">Rolas Electronics · zdalna pomoc\nDostęp trwa tylko do naciśnięcia „Zakończ pomoc”.</string>
+</resources>

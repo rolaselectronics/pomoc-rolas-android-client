@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:tools="http://schemas.android.com/tools"
+    xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32"
+        tools:ignore="ScopedStorage" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+
+    <!-- TV support -->
+    <uses-feature android:name="android.software.leanback"
+        android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen"
+        android:required="false" />
+    <uses-feature android:name="android.hardware.wifi"
+        android:required="false" />
+
+    <application
+        android:requestLegacyExternalStorage="true"
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:banner="@mipmap/banner"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme">
+
+        <meta-data
+            android:name="android.content.APP_RESTRICTIONS"
+            android:resource="@xml/app_restrictions" />
+
+        <!-- TV: Signal whether the app supports pointer remotes -->
+        <meta-data android:name="android.software.leanback.supports_touch" android:value="true"/>
+
+        <receiver android:name=".autostart.OnBootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".autostart.OnPackageReplacedReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!--
+            We export the MainService without a permission to enable 3rd party apps to send
+            send Intents to it (otherwise they would have to know about the permission at build
+            time). Access is secured differently by an access key Intent senders have to supply.
+            As only explicit Intents are handled (i.e. no intent-filter), this is secure.
+        -->
+        <service
+            android:name=".MainService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice"
+            tools:ignore="ExportedService" />
+
+        <service
+            android:name=".capture.mediaprojection.MediaProjectionService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
+
+        <service
+            android:name=".InputService"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/input_service_config"/>
+        </service>
+
+        <activity android:name=".ui.MainActivity"
+            android:label="@string/main_activity_title"
+            android:launchMode="singleTask"
+            android:exported="false" />
+
+        <!--
+            Alias keeps the old .MainActivity component name resolving, so home-screen
+            entries created before the move to 'ui' keep working. See ADR 0005.
+        -->
+        <activity-alias
+            android:name=".MainActivity"
+            android:targetActivity=".ui.MainActivity"
+            android:label="@string/main_activity_title"
+            android:enabled="false"
+            android:exported="false">
+        </activity-alias>
+
+        <!-- Pomoc Rolas: the only launcher entry. The droidVNC-NG admin panel is not reachable. -->
+        <activity android:name="pl.rolas.pomoc.client.PomocActivity"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.AppCompat.NoActionBar"
+            android:launchMode="singleTask"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity android:name=".capture.mediaprojection.MediaProjectionRequestActivity"
+            android:theme="@style/TransparentTheme"
+            android:launchMode="singleTask"
+            android:excludeFromRecents="true"
+            />
+
+        <activity android:name=".input.InputRequestActivity"
+            android:theme="@style/TransparentTheme"
+            android:excludeFromRecents="true"
+            />
+
+        <activity android:name=".server.WriteStorageRequestActivity"
+            android:theme="@style/TransparentTheme"
+            android:excludeFromRecents="true"
+            />
+
+        <activity android:name=".server.NotificationRequestActivity"
+            android:theme="@style/TransparentTheme"
+            android:excludeFromRecents="true"
+            />
+
+        <activity android:name=".ui.ShareActivity"
+            android:theme="@style/TransparentTheme"
+            android:excludeFromRecents="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <activity android:name=".input.InputKeyShortcutSetupActivity"
+            android:label="@string/main_activity_settings_key_shortcuts"
+            android:parentActivityName=".ui.MainActivity" />
+
+        <activity
+            android:name=".ui.WebViewActivity"
+            android:parentActivityName=".ui.MainActivity"
+            android:configChanges="screenLayout|orientation|screenSize|keyboard|keyboardHidden|smallestScreenSize" />
+
+    </application>
+
+</manifest>

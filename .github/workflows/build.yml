@@ -1,0 +1,93 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  securevnc-test:
+    name: SecureVNC encryption test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+      - name: Install test dependencies
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libbcprov-java zlib1g-dev cmake
+      - name: Run SecureVNC regression test
+        run: bash tools/securevnc-test/run.sh
+
+  apk:
+    name: Build APK
+    needs: securevnc-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+          cache: gradle
+
+      - name: Check configuration
+        env:
+          ROLAS_ACCESS_PASSWORD: ${{ secrets.ROLAS_ACCESS_PASSWORD }}
+          ROLAS_REPEATER_HOST: ${{ secrets.ROLAS_REPEATER_HOST }}
+          ROLAS_REPEATER_PORT: ${{ secrets.ROLAS_REPEATER_PORT }}
+        run: |
+          missing=0
+          for v in ROLAS_ACCESS_PASSWORD ROLAS_REPEATER_HOST ROLAS_REPEATER_PORT; do
+            if [ -z "${!v}" ]; then echo "::warning::Secret $v is not set - the APK will not be able to connect"; missing=1; fi
+          done
+          echo "ROLAS_CONFIGURED=$([ $missing -eq 0 ] && echo 1 || echo 0)" >> "$GITHUB_ENV"
+
+      - name: Decode signing key
+        env:
+          ROLAS_KEYSTORE_B64: ${{ secrets.ROLAS_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$ROLAS_KEYSTORE_B64" ]; then
+            echo "$ROLAS_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/rolas.jks"
+            echo "ROLAS_KEYSTORE_FILE=$RUNNER_TEMP/rolas.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::ROLAS_KEYSTORE_B64 not set - APK is signed with a temporary debug key"
+          fi
+
+      - name: Build release APK
+        env:
+          ROLAS_ACCESS_PASSWORD: ${{ secrets.ROLAS_ACCESS_PASSWORD }}
+          ROLAS_REPEATER_HOST: ${{ secrets.ROLAS_REPEATER_HOST }}
+          ROLAS_REPEATER_PORT: ${{ secrets.ROLAS_REPEATER_PORT }}
+          ROLAS_KEYSTORE_PASSWORD: ${{ secrets.ROLAS_KEYSTORE_PASSWORD }}
+          ROLAS_KEY_ALIAS: ${{ secrets.ROLAS_KEY_ALIAS }}
+          ROLAS_KEY_PASSWORD: ${{ secrets.ROLAS_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon assembleRelease
+
+      - name: Collect APK
+        run: |
+          ver=$(grep -m1 'versionName' app/build.gradle | sed -E 's/.*"(.*)".*/\1/')
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/Pomoc-Rolas-Klient-${ver}.apk"
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pomoc-Rolas-Klient-APK
+          path: dist/*
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v') && env.ROLAS_CONFIGURED == '1'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
