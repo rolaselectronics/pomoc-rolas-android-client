@@ -23,7 +23,11 @@ jobs:
           java-version: '21'
           distribution: temurin
       - name: Install test dependencies
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq libbcprov-java zlib1g-dev cmake
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libbcprov-java zlib1g-dev cmake
+          sudo apt-get install -y -qq libbcutil-java || sudo apt-get install -y -qq libbcpkix-java || true
+          ls -la /usr/share/java/bc*
       - name: Run SecureVNC regression test
         run: bash tools/securevnc-test/run.sh
 

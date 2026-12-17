@@ -17,7 +17,8 @@ HERE="$ROOT/tools/securevnc-test"
 WORK="${WORK:-$(mktemp -d)}"
 BVNC_COMMIT=66b81d98a40e701dd4ba00f0a279545396d27c0a
 REPEATER_COMMIT=2d14669e8a63dad1315da89c1db1ef9f2acb3a4b
-BCPROV="${BCPROV:-/usr/share/java/bcprov.jar}"
+BCPROV="${BCPROV:-$(ls /usr/share/java/bc*.jar 2>/dev/null | grep -v -- "-[0-9]" | tr '\n' ':' | sed 's/:$//')}"
+echo "BouncyCastle classpath: $BCPROV"
 PASS='Test#1234'
 export JAVA_TOOL_OPTIONS=
 
@@ -52,7 +53,7 @@ cp "$B/com/iiordanov/bVNC/exceptions/SecureVNCPluginException.java" "$WORK/jsrc/
 cp "$B/com/tigervnc/rdr/InStream.java" "$B/com/tigervnc/rdr/OutStream.java" "$WORK/jsrc/com/tigervnc/rdr/"
 cp "$B/com/tigervnc/rfb/AuthFailureException.java" "$WORK/jsrc/com/tigervnc/rfb/"
 mkdir -p "$WORK/jout"
-javac -nowarn -d "$WORK/jout" -cp "$BCPROV" $(find "$WORK/jsrc" "$HERE/java" -name '*.java') 2>&1 | grep -v '^Note:' || true
+javac -nowarn -d "$WORK/jout" -cp "$BCPROV" $(find "$WORK/jsrc" "$HERE/java" -name '*.java')
 J="java -cp $WORK/jout:$BCPROV test.SvncTestClient"
 
 cleanup() { kill $(jobs -p) 2>/dev/null || true; }
