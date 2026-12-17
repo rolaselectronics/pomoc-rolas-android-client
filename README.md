@@ -32,6 +32,7 @@ sekrety co w repozytorium klienta Windows:
 
 | Sekret | Opis |
 |---|---|
+| `ROLAS_DOWNLOAD_PASSWORD` | hasło do zaszyfrowanego archiwum z gotowym APK (inne niż hasło dostępu) |
 | `ROLAS_ACCESS_PASSWORD` | hasło VNC = passphrase SecureVNC (1–8 znaków ASCII) |
 | `ROLAS_REPEATER_HOST` | adres repetera |
 | `ROLAS_REPEATER_PORT` | port repetera dla serwerów (np. 5500) |
@@ -41,8 +42,9 @@ Opcjonalnie, aby kolejne wersje instalowały się jako aktualizacja (ten sam pod
 `ROLAS_KEY_ALIAS`, `ROLAS_KEY_PASSWORD`. Bez nich APK jest podpisywany
 tymczasowym kluczem debug.
 
-Gotowy plik `Pomoc-Rolas-Klient-<wersja>.apk` jest w zakładce **Actions**
-(artefakt) – a po wypchnięciu taga `v*` także w **Releases**.
+Gotowy, skonfigurowany APK zawiera adres serwera i hasło, dlatego **nigdy nie jest publikowany jawnie**:
+w zakładce **Actions** (sekcja *Artifacts*) jest tylko zaszyfrowane archiwum `.7z` (AES-256).
+Otwiera się je w 7-Zip hasłem z sekretu `ROLAS_DOWNLOAD_PASSWORD`.
 
 Lokalnie (Android Studio / SDK + NDK):
 

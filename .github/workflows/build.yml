@@ -3,12 +3,11 @@ name: Build APK
 on:
   push:
     branches: [ main ]
-    tags: [ 'v*' ]
   pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   securevnc-test:
@@ -80,18 +79,39 @@ jobs:
 
       - name: Collect APK
         run: |
-          ver=$(grep -m1 'versionName' app/build.gradle | sed -E 's/.*"(.*)".*/\1/')
           mkdir -p dist
+          ver=$(grep -m1 'versionName' app/build.gradle | sed -E 's/.*"(.*)".*/\1/')
           cp app/build/outputs/apk/release/app-release.apk "dist/Pomoc-Rolas-Klient-${ver}.apk"
           (cd dist && sha256sum *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          echo "VER=$ver" >> "$GITHUB_ENV"
 
-      - uses: actions/upload-artifact@v4
+      # A configured APK contains the server address and the access password, so it is
+      # only ever uploaded inside an encrypted 7z archive (AES-256, file names hidden).
+      - name: Encrypt configured APK
+        if: env.ROLAS_CONFIGURED == '1'
+        env:
+          ROLAS_DOWNLOAD_PASSWORD: ${{ secrets.ROLAS_DOWNLOAD_PASSWORD }}
+        run: |
+          if [ -z "$ROLAS_DOWNLOAD_PASSWORD" ]; then
+            echo "::error::Brak sekretu ROLAS_DOWNLOAD_PASSWORD - skonfigurowany APK nie zostanie udostepniony bez szyfrowania"
+            exit 1
+          fi
+          command -v 7z >/dev/null || sudo apt-get install -y -qq p7zip-full
+          mkdir -p private
+          7z a -t7z -mhe=on -p"$ROLAS_DOWNLOAD_PASSWORD" "private/Pomoc-Rolas-Klient-${VER}.7z" ./dist/* >/dev/null
+          ls -la private
+
+      - name: Upload encrypted APK
+        if: env.ROLAS_CONFIGURED == '1'
+        uses: actions/upload-artifact@v4
         with:
-          name: Pomoc-Rolas-Klient-APK
+          name: Pomoc-Rolas-Klient-zaszyfrowany
+          path: private/*.7z
+          retention-days: 30
+
+      - name: Upload APK without server configuration
+        if: env.ROLAS_CONFIGURED != '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pomoc-Rolas-Klient-bez-konfiguracji
           path: dist/*
-
-      - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/v') && env.ROLAS_CONFIGURED == '1'
-        uses: softprops/action-gh-release@v2
-        with:
-          files: dist/*
